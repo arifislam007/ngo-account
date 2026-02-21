@@ -4,10 +4,10 @@
  * Database: MySQL
  */
 
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'sombhabona_accounting');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_NAME', getenv('DB_DATABASE') ?: 'sombhabona_accounting');
+define('DB_USER', getenv('DB_USERNAME') ?: 'root');
+define('DB_PASS', getenv('DB_PASSWORD') ?: '');
 define('DB_CHARSET', 'utf8mb4');
 
 class Database {
