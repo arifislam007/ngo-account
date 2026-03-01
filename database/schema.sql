@@ -134,6 +134,7 @@ CREATE TABLE IF NOT EXISTS expenses (
     expense_code VARCHAR(20) NOT NULL UNIQUE,
     expense_date DATE NOT NULL,
     fund_id INT,
+    event_id INT,
     category_id INT NOT NULL,
     vendor_name VARCHAR(150),
     vendor_phone VARCHAR(20),
@@ -158,11 +159,13 @@ CREATE TABLE IF NOT EXISTS expenses (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (fund_id) REFERENCES funds(id) ON DELETE SET NULL,
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL,
     FOREIGN KEY (category_id) REFERENCES expense_categories(id) ON DELETE RESTRICT,
     FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL,
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_expense_date (expense_date),
     INDEX idx_fund (fund_id),
+    INDEX idx_event (event_id),
     INDEX idx_category (category_id),
     INDEX idx_approval (approval_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

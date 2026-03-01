@@ -7,7 +7,7 @@ class Expense extends Model {
     protected $table = 'expenses';
     protected $primaryKey = 'id';
     protected $fillable = [
-        'expense_code', 'expense_date', 'fund_id', 'category_id', 'vendor_name',
+        'expense_code', 'expense_date', 'fund_id', 'event_id', 'category_id', 'vendor_name',
         'vendor_phone', 'vendor_address', 'description', 'amount', 'currency',
         'payment_method', 'payment_reference', 'bank_name', 'cheque_number',
         'voucher_number', 'voucher_attached', 'voucher_path', 'approval_status',
@@ -187,5 +187,51 @@ class Expense extends Model {
         
         $nextNum = ($result['total'] ?? 0) + 1;
         return "{$prefix}-{$year}-" . str_pad($nextNum, 6, '0', STR_PAD_LEFT);
+    }
+    
+    /**
+     * Custom paginate with joins for expenses list
+     */
+    public function paginateWithDetails($page = 1, $perPage = 20, $condition = null, $params = [], $orderBy = 'e.expense_date DESC') {
+        $offset = ($page - 1) * $perPage;
+        
+        $sql = "SELECT e.*, 
+                f.fund_name,
+                ec.category_name
+                FROM {$this->table} e
+                LEFT JOIN funds f ON e.fund_id = f.id
+                LEFT JOIN expense_categories ec ON e.category_id = ec.id";
+        
+        if ($condition) {
+            $sql .= " WHERE {$condition}";
+        }
+        
+        if ($orderBy) {
+            $sql .= " ORDER BY {$orderBy}";
+        }
+        
+        $sql .= " LIMIT {$offset}, {$perPage}";
+        
+        $items = $this->db->fetchAll($sql, $params);
+        
+        // Get total count
+        $countSql = "SELECT COUNT(*) as total FROM {$this->table} e
+                    LEFT JOIN funds f ON e.fund_id = f.id
+                    LEFT JOIN expense_categories ec ON e.category_id = ec.id";
+        
+        if ($condition) {
+            $countSql .= " WHERE {$condition}";
+        }
+        
+        $countResult = $this->db->fetchOne($countSql, $params);
+        $total = $countResult['total'] ?? 0;
+        
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'perPage' => $perPage,
+            'totalPages' => ceil($total / $perPage)
+        ];
     }
 }

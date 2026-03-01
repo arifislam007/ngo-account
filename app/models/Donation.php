@@ -107,6 +107,52 @@ class Donation extends Model {
     }
     
     /**
+     * Custom paginate with joins for donations list
+     */
+    public function paginateWithDetails($page = 1, $perPage = 20, $condition = null, $params = [], $orderBy = 'dn.donation_date DESC') {
+        $offset = ($page - 1) * $perPage;
+        
+        $sql = "SELECT dn.*, 
+                d.donor_name, d.donor_type,
+                f.fund_name
+                FROM {$this->table} dn
+                LEFT JOIN donors d ON dn.donor_id = d.id
+                LEFT JOIN funds f ON dn.fund_id = f.id";
+        
+        if ($condition) {
+            $sql .= " WHERE {$condition}";
+        }
+        
+        if ($orderBy) {
+            $sql .= " ORDER BY {$orderBy}";
+        }
+        
+        $sql .= " LIMIT {$offset}, {$perPage}";
+        
+        $items = $this->db->fetchAll($sql, $params);
+        
+        // Get total count
+        $countSql = "SELECT COUNT(*) as total FROM {$this->table} dn
+                    LEFT JOIN donors d ON dn.donor_id = d.id
+                    LEFT JOIN funds f ON dn.fund_id = f.id";
+        
+        if ($condition) {
+            $countSql .= " WHERE {$condition}";
+        }
+        
+        $countResult = $this->db->fetchOne($countSql, $params);
+        $total = $countResult['total'] ?? 0;
+        
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'perPage' => $perPage,
+            'totalPages' => ceil($total / $perPage)
+        ];
+    }
+    
+    /**
      * Get monthly donation totals
      */
     public function getMonthlyTotals($year = null) {

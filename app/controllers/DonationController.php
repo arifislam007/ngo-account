@@ -57,7 +57,7 @@ class DonationController extends Controller {
             $params[] = "%{$search}%";
         }
         
-        $donations = $donationModel->paginate($page, ITEMS_PER_PAGE, $condition, $params, 'dn.donation_date DESC');
+        $donations = $donationModel->paginateWithDetails($page, ITEMS_PER_PAGE, $condition, $params, 'dn.donation_date DESC');
         
         // Get summary
         $totalAmount = $donationModel->getTotalByDateRange($startDate ?: '1970-01-01', $endDate ?: date('Y-m-d'), $fundId);

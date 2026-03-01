@@ -66,8 +66,15 @@ class Fund extends Model {
      * Update fund balance
      */
     public function updateBalance($fundId) {
-        $totalDonations = $this->db->sum('amount', 'fund_id = ? AND fund_id IS NOT NULL', [$fundId]);
-        $totalExpenses = $this->db->sum('amount', 'fund_id = ? AND approval_status = "approved"', [$fundId]);
+        // Get donations for this fund
+        $sql = "SELECT COALESCE(SUM(amount), 0) as total FROM donations WHERE fund_id = ?";
+        $donationResult = $this->db->fetchOne($sql, [$fundId]);
+        $totalDonations = (float)$donationResult['total'];
+        
+        // Get approved expenses for this fund
+        $sql = "SELECT COALESCE(SUM(amount), 0) as total FROM expenses WHERE fund_id = ? AND approval_status = 'approved'";
+        $expenseResult = $this->db->fetchOne($sql, [$fundId]);
+        $totalExpenses = (float)$expenseResult['total'];
         
         $balance = $totalDonations - $totalExpenses;
         
@@ -102,8 +109,17 @@ class Fund extends Model {
                 d.receipt_number
                 FROM donations d
                 LEFT JOIN donors dn ON d.donor_id = dn.id
-                WHERE d.fund_id = ?
-                UNION ALL
+                WHERE d.fund_id = ?";
+        
+        $params = [$fundId];
+        
+        if ($startDate && $endDate) {
+            $sql .= " AND d.donation_date BETWEEN ? AND ?";
+            $params[] = $startDate;
+            $params[] = $endDate;
+        }
+        
+        $sql .= " UNION ALL
                 SELECT 
                 'expense' AS type,
                 e.expense_date AS date,
@@ -115,11 +131,12 @@ class Fund extends Model {
                 WHERE e.fund_id = ?
                 AND e.approval_status = 'approved'";
         
-        $params = [$fundId, $fundId];
+        $params[] = $fundId;
         
         if ($startDate && $endDate) {
-            $sql .= " AND (d.donation_date BETWEEN ? AND ? OR e.expense_date BETWEEN ? AND ?)";
-            $params = array_merge($params, [$startDate, $endDate, $startDate, $endDate]);
+            $sql .= " AND e.expense_date BETWEEN ? AND ?";
+            $params[] = $startDate;
+            $params[] = $endDate;
         }
         
         $sql .= " ORDER BY date DESC";

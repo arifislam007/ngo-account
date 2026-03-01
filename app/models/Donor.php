@@ -103,4 +103,51 @@ class Donor extends Model {
                 ORDER BY dn.donation_date DESC";
         return $this->db->fetchAll($sql, [$donorId]);
     }
+    
+    /**
+     * Custom paginate with donation summaries
+     */
+    public function paginateWithSummaries($page = 1, $perPage = 20, $condition = null, $params = [], $orderBy = 'total_donations DESC') {
+        $offset = ($page - 1) * $perPage;
+        
+        $sql = "SELECT d.*,
+                COALESCE(SUM(dn.amount), 0) AS total_donations,
+                COUNT(dn.id) AS donation_count,
+                MAX(dn.donation_date) AS last_donation_date
+                FROM {$this->table} d
+                LEFT JOIN donations dn ON d.id = dn.donor_id";
+        
+        if ($condition) {
+            $sql .= " WHERE {$condition}";
+        }
+        
+        $sql .= " GROUP BY d.id";
+        
+        if ($orderBy) {
+            $sql .= " ORDER BY {$orderBy}";
+        }
+        
+        $sql .= " LIMIT {$offset}, {$perPage}";
+        
+        $items = $this->db->fetchAll($sql, $params);
+        
+        // Get total count
+        $countSql = "SELECT COUNT(DISTINCT d.id) as total FROM {$this->table} d
+                    LEFT JOIN donations dn ON d.id = dn.donor_id";
+        
+        if ($condition) {
+            $countSql .= " WHERE {$condition}";
+        }
+        
+        $countResult = $this->db->fetchOne($countSql, $params);
+        $total = $countResult['total'] ?? 0;
+        
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'perPage' => $perPage,
+            'totalPages' => ceil($total / $perPage)
+        ];
+    }
 }

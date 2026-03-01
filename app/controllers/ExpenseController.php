@@ -57,7 +57,7 @@ class ExpenseController extends Controller {
             $params[] = "%{$search}%";
         }
         
-        $expenses = $expenseModel->paginate($page, ITEMS_PER_PAGE, $condition, $params, 'e.expense_date DESC');
+        $expenses = $expenseModel->paginateWithDetails($page, ITEMS_PER_PAGE, $condition, $params, 'e.expense_date DESC');
         
         // Get summary
         $totalAmount = $expenseModel->getTotalByDateRange($startDate ?: '1970-01-01', $endDate ?: date('Y-m-d'), $fundId);

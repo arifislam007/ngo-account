@@ -38,7 +38,7 @@ class DonorController extends Controller {
             $params[] = "%{$search}%";
         }
         
-        $donors = $donorModel->paginate($page, ITEMS_PER_PAGE, $condition, $params, 'total_donations DESC');
+        $donors = $donorModel->paginateWithSummaries($page, ITEMS_PER_PAGE, $condition, $params, 'total_donations DESC');
         
         $data = [
             'donors' => $donors['items'],
